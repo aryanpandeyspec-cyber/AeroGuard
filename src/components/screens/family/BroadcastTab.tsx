@@ -99,6 +99,7 @@ export function BroadcastTab({ workspace, busy, onApiCall }: BroadcastTabProps) 
           className="space-y-3"
         >
           <input
+            aria-label="Broadcast headline"
             required
             value={bTitle}
             onChange={(e) => setBTitle(e.target.value)}
@@ -106,6 +107,7 @@ export function BroadcastTab({ workspace, busy, onApiCall }: BroadcastTabProps) 
             className="w-full clay-inset bg-white/80 px-3 py-2.5 text-sm"
           />
           <textarea
+            aria-label="Broadcast message for family members"
             required
             rows={4}
             value={bMsg}

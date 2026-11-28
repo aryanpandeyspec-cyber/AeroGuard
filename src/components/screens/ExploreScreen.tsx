@@ -17,6 +17,7 @@ import type { WorkspacePayload } from "@/types/workspace";
 export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<import("maplibre-gl").Map | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
   const [startQuery, setStartQuery] = useState(workspace.primaryLocation?.city ?? "New Delhi");
   const [endQuery, setEndQuery] = useState("");
@@ -27,10 +28,12 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
 
   const snapshot = workspace.snapshot;
   const loc = workspace.primaryLocation;
+  const stations = snapshot?.nearbyStations;
 
   useEffect(() => {
     if (!mapContainerRef.current || !loc) return;
     let active = true;
+    setMapReady(false);
 
     import("maplibre-gl").then((maplibregl) => {
       if (!active || !mapContainerRef.current) return;
@@ -58,7 +61,7 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
         .setPopup(new maplibregl.Popup().setText(`Home: ${loc.label}`))
         .addTo(map);
 
-      for (const st of snapshot?.nearbyStations ?? []) {
+      for (const st of stations ?? []) {
         new maplibregl.Marker({ color: "#2B6CB0" })
           .setLngLat([st.longitude, st.latitude])
           .setPopup(
@@ -68,36 +71,7 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
       }
 
       map.on("load", () => {
-        if (routeResult?.routes[0]) {
-          const coords = routeResult.routes[0].geometry;
-          map.addSource("clean-route", {
-            type: "geojson",
-            data: {
-              type: "Feature",
-              properties: {},
-              geometry: {
-                type: "LineString",
-                coordinates: coords,
-              },
-            },
-          });
-          map.addLayer({
-            id: "clean-route-line",
-            type: "line",
-            source: "clean-route",
-            paint: {
-              "line-color": "#276749",
-              "line-width": 5,
-            },
-          });
-          if (coords.length > 1) {
-            const bounds = coords.reduce(
-              (b, c) => b.extend(c as [number, number]),
-              new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number])
-            );
-            map.fitBounds(bounds, { padding: 48, duration: 500 });
-          }
-        }
+        if (active) setMapReady(true);
       });
 
       mapInstanceRef.current = map;
@@ -108,8 +82,43 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
       mapInstanceRef.current?.remove();
       mapInstanceRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loc?.id, loc?.latitude, loc?.longitude, snapshot?.nearbyStations?.length, routeResult]);
+  }, [loc, stations]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady || !routeResult?.routes[0]) return;
+    const coords = routeResult.routes[0].geometry;
+
+    import("maplibre-gl").then((maplibregl) => {
+      if (mapInstanceRef.current !== map) return;
+      const geojson: GeoJSON.Feature<GeoJSON.LineString> = {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: coords },
+      };
+
+      const existing = map.getSource("clean-route") as import("maplibre-gl").GeoJSONSource | undefined;
+      if (existing) {
+        existing.setData(geojson);
+      } else {
+        map.addSource("clean-route", { type: "geojson", data: geojson });
+        map.addLayer({
+          id: "clean-route-line",
+          type: "line",
+          source: "clean-route",
+          paint: { "line-color": "#276749", "line-width": 5 },
+        });
+      }
+
+      if (coords.length > 1) {
+        const bounds = coords.reduce(
+          (b, c) => b.extend(c as [number, number]),
+          new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number])
+        );
+        map.fitBounds(bounds, { padding: 48, duration: 500 });
+      }
+    });
+  }, [mapReady, routeResult]);
 
   async function handlePlanRoute(e: React.FormEvent) {
     e.preventDefault();
@@ -206,6 +215,7 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
 
         <form onSubmit={handlePlanRoute} className="grid sm:grid-cols-4 gap-3">
           <input
+            aria-label="Starting city or neighborhood"
             required
             value={startQuery}
             onChange={(e) => setStartQuery(e.target.value)}
@@ -213,6 +223,7 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
             className="clay-inset bg-[#FCFBF6] px-3.5 py-2.5 text-sm"
           />
           <input
+            aria-label="Destination city or neighborhood"
             required
             value={endQuery}
             onChange={(e) => setEndQuery(e.target.value)}
@@ -220,6 +231,7 @@ export function ExploreScreen({ workspace }: { workspace: WorkspacePayload }) {
             className="clay-inset bg-[#FCFBF6] px-3.5 py-2.5 text-sm"
           />
           <select
+            aria-label="Commute mode"
             value={mode}
             onChange={(e) =>
               setMode(e.target.value as "walking" | "cycling" | "driving" | "transit")

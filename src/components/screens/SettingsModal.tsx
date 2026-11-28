@@ -115,6 +115,9 @@ export function SettingsModal({
       role="dialog"
       aria-modal="true"
       aria-label="Settings and Privacy Preferences"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       className="fixed inset-0 z-50 bg-[#24352D]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
     >
       <ClayCard tone="ivory" className="max-w-xl w-full space-y-5 max-h-[90vh] overflow-y-auto">
@@ -155,6 +158,7 @@ export function SettingsModal({
           </h3>
           <div className="flex gap-2">
             <input
+              aria-label="Search city, town, or neighborhood"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Change city, town, or neighborhood"
@@ -182,8 +186,9 @@ export function SettingsModal({
             </button>
           ))}
           <div>
-            <label className="block text-xs font-bold mb-1">Regional AQI Methodology</label>
+            <label htmlFor="settings-aqi-std" className="block text-xs font-bold mb-1">Regional AQI Methodology</label>
             <select
+              id="settings-aqi-std"
               value={aqiStd}
               onChange={(e) => void updateStandardOnly(e.target.value as AqiStandard)}
               className="w-full clay-inset px-3 py-2 text-sm"

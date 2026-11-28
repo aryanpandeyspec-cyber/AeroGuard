@@ -122,6 +122,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
               className="space-y-2.5"
             >
               <input
+                aria-label="Room name"
                 required
                 value={rName}
                 onChange={(e) => setRName(e.target.value)}
@@ -130,6 +131,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
+                  aria-label="Room type"
                   value={rType}
                   onChange={(e) => setRType(e.target.value as RoomType)}
                   className="clay-inset px-2 py-2 text-xs"
@@ -142,6 +144,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                   <option value="other">Other</option>
                 </select>
                 <input
+                  aria-label="Room size in square meters"
                   type="number"
                   value={rSize}
                   onChange={(e) => setRSize(e.target.value)}
@@ -150,6 +153,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                 />
               </div>
               <select
+                aria-label="Ventilation type"
                 value={rVent}
                 onChange={(e) => setRVent(e.target.value as VentilationType)}
                 className="w-full clay-inset px-2.5 py-2 text-xs"
@@ -160,6 +164,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                 <option value="limited">Limited Ventilation</option>
               </select>
               <select
+                aria-label="Cooking exposure level"
                 value={rCooking}
                 onChange={(e) =>
                   setRCooking(e.target.value as "none" | "low" | "moderate" | "high")
@@ -207,6 +212,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                 className="space-y-2"
               >
                 <select
+                  aria-label="Room for indoor sensor reading"
                   value={sensorRoomId || workspace.rooms[0].id}
                   onChange={(e) => setSensorRoomId(e.target.value)}
                   className="w-full clay-inset bg-white/80 px-2.5 py-2 text-xs"
@@ -218,6 +224,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                   ))}
                 </select>
                 <select
+                  aria-label="Indoor measurement source"
                   value={sensorSource}
                   onChange={(e) =>
                     setSensorSource(
@@ -231,12 +238,14 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                   <option value="user_observation">User Observation</option>
                 </select>
                 <input
+                  aria-label="Optional sensor device ID"
                   value={sensorDeviceId}
                   onChange={(e) => setSensorDeviceId(e.target.value)}
                   placeholder="Device ID (optional, e.g., esp32-lr-01)"
                   className="w-full clay-inset bg-white/80 px-2.5 py-2 text-xs"
                 />
                 <input
+                  aria-label="Measured PM2.5 concentration in micrograms per cubic meter"
                   type="number"
                   step="0.1"
                   required
@@ -272,6 +281,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
               className="space-y-2"
             >
               <input
+                aria-label="Purifier model name"
                 required
                 value={pModel}
                 onChange={(e) => setPModel(e.target.value)}
@@ -280,6 +290,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
+                  aria-label="Filter type"
                   required
                   value={pFilter}
                   onChange={(e) => setPFilter(e.target.value)}
@@ -287,6 +298,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
                   className="clay-inset px-2.5 py-2 text-xs"
                 />
                 <input
+                  aria-label="Filter replacement interval in days"
                   type="number"
                   required
                   value={pInterval}
@@ -297,6 +309,7 @@ export function HomeCoachTab({ workspace, busy, onApiCall }: HomeCoachTabProps) 
               </div>
               {workspace.rooms.length > 0 && (
                 <select
+                  aria-label="Assign purifier to room"
                   value={pRoomId}
                   onChange={(e) => setPRoomId(e.target.value)}
                   className="w-full clay-inset px-2.5 py-2 text-xs"

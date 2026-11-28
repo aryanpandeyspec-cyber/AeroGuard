@@ -418,8 +418,9 @@ export function HomeScreen({
                 <div className="flex items-center justify-between pt-1 border-t border-[#24352D]/10">
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => setExpandedEvidenceId(isExpanded ? null : rec.id)}
-                    className="text-xs font-bold text-[#276749] inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-[#276749] inline-flex items-center gap-1 cursor-pointer clay-focus"
                   >
                     {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     Why this matters &amp; evidence ({rec.evidence.length})
@@ -461,6 +462,7 @@ export function HomeScreen({
             type="button"
             variant="secondary"
             size="sm"
+            aria-expanded={showTechDetails}
             onClick={() => setShowTechDetails((s) => !s)}
           >
             {showTechDetails ? "Hide Details" : "Show Pollutant Details"}

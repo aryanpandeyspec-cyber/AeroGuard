@@ -3,6 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
+import {
+  DEMO_ACTIVITY_SPECS,
+  DEMO_LOCATION_SPEC,
+  DEMO_ROOM_SPECS,
+  getDemoMemberSpecs,
+  getDemoPurifierSpec,
+} from "@/lib/db/demo-seed";
 import { defaultAqiStandardForCountry } from "@/lib/env/aqi-adapters";
 import type {
   ActionLog,
@@ -365,180 +372,70 @@ export function seedDemoHouseholdForUser(userId: string): Household {
     joinedAt: new Date().toISOString(),
   });
 
-  const parentId = newId();
-  const childId = newId();
-  const elderId = newId();
   const now = new Date().toISOString();
-
-  db.familyMembers.push(
-    {
-      id: parentId,
-      householdId: household.id,
-      linkedUserId: userId,
-      name: user.displayName,
-      ageGroup: "adult",
-      role: "guardian",
-      managedByGuardian: false,
-      dailyActivities: ["Work commute", "Grocery errands"],
-      outdoorExposure: "moderate",
-      sensitivities: [],
-      notificationEnabled: true,
-      notificationChannel: "in_app",
-      avatarColor: "#DDF3E5",
-      createdAt: now,
-    },
-    {
-      id: childId,
-      householdId: household.id,
-      linkedUserId: null,
-      name: "Aarav",
-      ageGroup: "child",
-      role: "member",
-      managedByGuardian: true,
-      dailyActivities: ["School bus", "Football practice"],
-      outdoorExposure: "high",
-      sensitivities: ["Dust / seasonal sensitivity"],
-      notificationEnabled: true,
-      notificationChannel: "in_app",
-      avatarColor: "#DCEEFF",
-      createdAt: now,
-    },
-    {
-      id: elderId,
-      householdId: household.id,
-      linkedUserId: null,
-      name: "Dadi (Grandma)",
-      ageGroup: "older_adult",
-      role: "member",
-      managedByGuardian: false,
-      dailyActivities: ["Morning park walk"],
-      outdoorExposure: "moderate",
-      sensitivities: ["Sensitive to winter smog"],
-      notificationEnabled: true,
-      notificationChannel: "digest",
-      avatarColor: "#EAE3FA",
-      createdAt: now,
-    }
-  );
+  const seededMembers = getDemoMemberSpecs(user.displayName).map((m) => ({
+    id: newId(),
+    householdId: household.id,
+    linkedUserId: m.isPrimaryAccount ? userId : null,
+    name: m.name,
+    ageGroup: m.ageGroup,
+    role: m.role,
+    managedByGuardian: m.managedByGuardian,
+    dailyActivities: m.dailyActivities,
+    outdoorExposure: m.outdoorExposure,
+    sensitivities: m.sensitivities,
+    notificationEnabled: true,
+    notificationChannel: m.notificationChannel,
+    avatarColor: m.avatarColor,
+    createdAt: now,
+  }));
+  db.familyMembers.push(...seededMembers);
 
   db.locations.push({
     id: newId(),
     householdId: household.id,
-    label: "New Delhi, India",
-    city: "New Delhi",
-    region: "Delhi",
-    countryCode: "IN",
-    latitude: 28.6139,
-    longitude: 77.209,
-    aqiStandard: "INDIA_CPCB",
+    label: DEMO_LOCATION_SPEC.label,
+    city: DEMO_LOCATION_SPEC.city,
+    region: DEMO_LOCATION_SPEC.region,
+    countryCode: DEMO_LOCATION_SPEC.countryCode,
+    latitude: DEMO_LOCATION_SPEC.latitude,
+    longitude: DEMO_LOCATION_SPEC.longitude,
+    aqiStandard: DEMO_LOCATION_SPEC.aqiStandard,
     isPrimary: true,
     createdAt: now,
   });
 
   db.activities.push(
-    {
+    ...DEMO_ACTIVITY_SPECS.map((act) => ({
       id: newId(),
       householdId: household.id,
-      memberId: elderId,
-      title: "Morning Walk",
-      category: "morning_walk",
-      scheduledStart: "07:00",
-      durationMinutes: 40,
-      isOutdoor: true,
-      isRecurring: true,
-      recurrenceDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      memberId: seededMembers[act.memberIndex].id,
+      title: act.title,
+      category: act.category,
+      scheduledStart: act.scheduledStart,
+      durationMinutes: act.durationMinutes,
+      isOutdoor: act.isOutdoor,
+      isRecurring: act.isRecurring,
+      recurrenceDays: act.recurrenceDays,
       isEnabled: true,
-      status: "planned",
+      status: "planned" as const,
       createdAt: now,
-    },
-    {
-      id: newId(),
-      householdId: household.id,
-      memberId: childId,
-      title: "Football Practice",
-      category: "outdoor_sports",
-      scheduledStart: "17:00",
-      durationMinutes: 60,
-      isOutdoor: true,
-      isRecurring: true,
-      recurrenceDays: ["Mon", "Wed", "Fri"],
-      isEnabled: true,
-      status: "planned",
-      createdAt: now,
-    },
-    {
-      id: newId(),
-      householdId: household.id,
-      memberId: parentId,
-      title: "Office Commute",
-      category: "office_commute",
-      scheduledStart: "08:45",
-      durationMinutes: 45,
-      isOutdoor: false,
-      isRecurring: true,
-      recurrenceDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-      isEnabled: true,
-      status: "planned",
-      createdAt: now,
-    }
+    }))
   );
 
-  const livingId = newId();
-  const kitchenId = newId();
-  const kidsRoomId = newId();
-
-  db.rooms.push(
-    {
-      id: livingId,
-      householdId: household.id,
-      name: "Living Room",
-      roomType: "living_room",
-      sizeSqm: 26,
-      ventilationType: "natural_windows",
-      hasWindows: true,
-      indoorSources: [],
-      cookingExposure: "low",
-      hasPurifier: true,
-      createdAt: now,
-    },
-    {
-      id: kitchenId,
-      householdId: household.id,
-      name: "Kitchen",
-      roomType: "kitchen",
-      sizeSqm: 14,
-      ventilationType: "exhaust_fan",
-      hasWindows: true,
-      indoorSources: ["Gas stove cooking"],
-      cookingExposure: "high",
-      hasPurifier: false,
-      createdAt: now,
-    },
-    {
-      id: kidsRoomId,
-      householdId: household.id,
-      name: "Aarav's Room",
-      roomType: "childrens_room",
-      sizeSqm: 16,
-      ventilationType: "natural_windows",
-      hasWindows: true,
-      indoorSources: [],
-      cookingExposure: "none",
-      hasPurifier: true,
-      createdAt: now,
-    }
-  );
+  const seededRooms = DEMO_ROOM_SPECS.map((rm) => ({
+    id: newId(),
+    householdId: household.id,
+    ...rm,
+    createdAt: now,
+  }));
+  db.rooms.push(...seededRooms);
 
   db.purifiers.push({
     id: newId(),
     householdId: household.id,
-    roomId: livingId,
-    modelName: "HEPA H13 Family Purifier",
-    filterType: "True HEPA H13 + Activated Carbon",
-    roomCoverageSqm: 32,
-    installedAt: new Date(Date.now() - 120 * 86400_000).toISOString().slice(0, 10),
-    manufacturerIntervalDays: 180,
-    notes: "Manufacturer suggests checking pre-filter monthly in winter smog season.",
+    roomId: seededRooms[0].id,
+    ...getDemoPurifierSpec(),
     createdAt: now,
   });
 

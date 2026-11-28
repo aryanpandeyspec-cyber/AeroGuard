@@ -115,6 +115,7 @@ export function AeroAiScreen({ workspace }: { workspace: WorkspacePayload }) {
               <button
                 key={s}
                 type="button"
+                aria-pressed={style === s}
                 onClick={() => setStyle(s)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize cursor-pointer ${
                   style === s ? "bg-[#276749] text-white" : "text-[#24352D]"
@@ -160,7 +161,7 @@ export function AeroAiScreen({ workspace }: { workspace: WorkspacePayload }) {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div role="log" aria-live="polite" aria-label="Aero AI conversation" className="space-y-4">
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -228,6 +229,7 @@ export function AeroAiScreen({ workspace }: { workspace: WorkspacePayload }) {
           className="flex gap-2 pt-2 border-t border-[#24352D]/10"
         >
           <input
+            aria-label="Ask Aero AI a question"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

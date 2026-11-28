@@ -36,16 +36,19 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
               <ClayCard
                 key={m.id}
                 tone={active ? "mint" : "ivory"}
-                className="space-y-3 cursor-pointer"
+                className="space-y-3"
               >
-                <div
-                  onClick={() => setSelectedMemberId(m.id)}
-                  className="flex items-start justify-between gap-2"
-                >
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedMemberId(m.id)}
+                    className="flex items-center gap-3 text-left flex-1 rounded-xl clay-focus cursor-pointer"
+                  >
                     <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-lg border border-white shadow-sm"
+                      className="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-lg border border-white shadow-sm shrink-0"
                       style={{ backgroundColor: m.avatarColor }}
+                      aria-hidden="true"
                     >
                       {m.name.slice(0, 1).toUpperCase()}
                     </div>
@@ -56,18 +59,15 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
                         {m.managedByGuardian ? " · Guardian-managed" : ""}
                       </p>
                     </div>
-                  </div>
+                  </button>
                   {!m.linkedUserId && (
                     <button
                       type="button"
                       aria-label={`Remove ${m.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void onApiCall(`/api/members/${m.id}`, "DELETE");
-                      }}
-                      className="p-1.5 rounded-xl hover:bg-[#F7D5D1] text-[#9B2C2C] cursor-pointer"
+                      onClick={() => void onApiCall(`/api/members/${m.id}`, "DELETE")}
+                      className="p-1.5 rounded-xl hover:bg-[#F7D5D1] text-[#9B2C2C] cursor-pointer clay-focus shrink-0"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -162,8 +162,9 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
           className="space-y-3"
         >
           <div>
-            <label className="block text-xs font-bold mb-1">Display Name / Nickname</label>
+            <label htmlFor="member-name" className="block text-xs font-bold mb-1">Display Name / Nickname</label>
             <input
+              id="member-name"
               required
               value={mName}
               onChange={(e) => setMName(e.target.value)}
@@ -172,8 +173,9 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
             />
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Age Group</label>
+            <label htmlFor="member-age" className="block text-xs font-bold mb-1">Age Group</label>
             <select
+              id="member-age"
               value={mAge}
               onChange={(e) => setMAge(e.target.value as AgeGroup)}
               className="w-full clay-inset px-3.5 py-2.5 text-sm"
@@ -185,8 +187,9 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Typical Outdoor Exposure</label>
+            <label htmlFor="member-exposure" className="block text-xs font-bold mb-1">Typical Outdoor Exposure</label>
             <select
+              id="member-exposure"
               value={mExposure}
               onChange={(e) => setMExposure(e.target.value as "low" | "moderate" | "high")}
               className="w-full clay-inset px-3.5 py-2.5 text-sm"
@@ -197,10 +200,11 @@ export function MembersTab({ workspace, busy, onApiCall }: MembersTabProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">
+            <label htmlFor="member-sens" className="block text-xs font-bold mb-1">
               Optional Sensitivity Notes (no medical diagnosis)
             </label>
             <input
+              id="member-sens"
               value={mSens}
               onChange={(e) => setMSens(e.target.value)}
               placeholder="e.g., Dust sensitivity, smog cough"

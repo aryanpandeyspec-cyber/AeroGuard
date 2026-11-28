@@ -131,8 +131,9 @@ export function SchedulerTab({ workspace, busy, onApiCall }: SchedulerTabProps) 
           className="space-y-3"
         >
           <div>
-            <label className="block text-xs font-bold mb-1">Family Member</label>
+            <label htmlFor="sched-member" className="block text-xs font-bold mb-1">Family Member</label>
             <select
+              id="sched-member"
               value={actMemberId || workspace.members[0]?.id || ""}
               onChange={(e) => setActMemberId(e.target.value)}
               className="w-full clay-inset px-3 py-2.5 text-sm"
@@ -145,8 +146,9 @@ export function SchedulerTab({ workspace, busy, onApiCall }: SchedulerTabProps) 
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Activity Name</label>
+            <label htmlFor="sched-title" className="block text-xs font-bold mb-1">Activity Name</label>
             <input
+              id="sched-title"
               required
               value={actTitle}
               onChange={(e) => setActTitle(e.target.value)}
@@ -156,8 +158,9 @@ export function SchedulerTab({ workspace, busy, onApiCall }: SchedulerTabProps) 
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-bold mb-1">Category</label>
+              <label htmlFor="sched-cat" className="block text-xs font-bold mb-1">Category</label>
               <select
+                id="sched-cat"
                 value={actCat}
                 onChange={(e) => setActCat(e.target.value as ActivityCategory)}
                 className="w-full clay-inset px-2.5 py-2.5 text-sm"
@@ -172,8 +175,9 @@ export function SchedulerTab({ workspace, busy, onApiCall }: SchedulerTabProps) 
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Time</label>
+              <label htmlFor="sched-time" className="block text-xs font-bold mb-1">Time</label>
               <input
+                id="sched-time"
                 type="time"
                 value={actTime}
                 onChange={(e) => setActTime(e.target.value)}

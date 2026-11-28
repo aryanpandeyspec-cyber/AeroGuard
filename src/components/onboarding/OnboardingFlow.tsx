@@ -227,6 +227,7 @@ export function OnboardingFlow({
             </div>
             <form onSubmit={(e) => void handleCreateHousehold(e)} className="space-y-4">
               <input
+                aria-label="Household name"
                 type="text"
                 required
                 value={householdName}
@@ -245,6 +246,7 @@ export function OnboardingFlow({
               </p>
               <div className="flex gap-2">
                 <input
+                  aria-label="Household invite code"
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
@@ -278,6 +280,7 @@ export function OnboardingFlow({
 
             <div className="flex flex-wrap gap-2">
               <input
+                aria-label="Search city, town, or neighborhood"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -374,30 +377,35 @@ export function OnboardingFlow({
               </summary>
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <input
+                  aria-label="Manual city name"
                   value={manualCity}
                   onChange={(e) => setManualCity(e.target.value)}
                   placeholder="City"
                   className="clay-card px-3 py-2 text-sm"
                 />
                 <input
+                  aria-label="Country code"
                   value={manualCountry}
                   onChange={(e) => setManualCountry(e.target.value)}
                   placeholder="Country (e.g., IN, US, GB)"
                   className="clay-card px-3 py-2 text-sm"
                 />
                 <input
+                  aria-label="Latitude"
                   value={manualLat}
                   onChange={(e) => setManualLat(e.target.value)}
                   placeholder="Latitude"
                   className="clay-card px-3 py-2 text-sm"
                 />
                 <input
+                  aria-label="Longitude"
                   value={manualLon}
                   onChange={(e) => setManualLon(e.target.value)}
                   placeholder="Longitude"
                   className="clay-card px-3 py-2 text-sm"
                 />
                 <select
+                  aria-label="Manual location AQI standard"
                   value={manualStd}
                   onChange={(e) => setManualStd(e.target.value as AqiStandard)}
                   className="col-span-2 clay-card px-3 py-2 text-sm"
@@ -445,8 +453,9 @@ export function OnboardingFlow({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold mb-1">Name or Nickname</label>
+                <label htmlFor="onb-member-name" className="block text-xs font-bold mb-1">Name or Nickname</label>
                 <input
+                  id="onb-member-name"
                   value={memberName}
                   onChange={(e) => setMemberName(e.target.value)}
                   placeholder="e.g., Aarav or Grandma"
@@ -454,8 +463,9 @@ export function OnboardingFlow({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">Age Group</label>
+                <label htmlFor="onb-member-age" className="block text-xs font-bold mb-1">Age Group</label>
                 <select
+                  id="onb-member-age"
                   value={memberAge}
                   onChange={(e) => setMemberAge(e.target.value as AgeGroup)}
                   className="w-full clay-inset bg-[#FCFBF6] px-4 py-2.5 text-sm"
@@ -494,12 +504,14 @@ export function OnboardingFlow({
             </p>
             <div className="grid sm:grid-cols-2 gap-3">
               <input
+                aria-label="Daily outdoor routine title"
                 value={routineTitle}
                 onChange={(e) => setRoutineTitle(e.target.value)}
                 placeholder="e.g., Morning walk or Football"
                 className="clay-inset bg-[#FCFBF6] px-4 py-2.5 text-sm"
               />
               <input
+                aria-label="Routine start time"
                 type="time"
                 value={routineTime}
                 onChange={(e) => setRoutineTime(e.target.value)}
@@ -531,6 +543,7 @@ export function OnboardingFlow({
             </p>
             <div className="space-y-3">
               <input
+                aria-label="Room name"
                 value={roomName}
                 onChange={(e) => setRoomName(e.target.value)}
                 placeholder="Room name (e.g., Living Room, Kitchen)"

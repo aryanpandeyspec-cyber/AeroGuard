@@ -1,6 +1,26 @@
-import crypto from "node:crypto";
 import { defaultAqiStandardForCountry } from "@/lib/env/aqi-adapters";
 import { ForbiddenError, type ChatSessionRecord } from "@/lib/db/repository";
+import {
+  DEMO_ACTIVITY_SPECS,
+  DEMO_LOCATION_SPEC,
+  DEMO_ROOM_SPECS,
+  getDemoMemberSpecs,
+  getDemoPurifierSpec,
+} from "@/lib/db/demo-seed";
+import {
+  makeInviteCode,
+  mapActionLog,
+  mapActivity,
+  mapBroadcast,
+  mapConsent,
+  mapHousehold,
+  mapIndoorReading,
+  mapLocation,
+  mapMember,
+  mapPurifier,
+  mapRoom,
+  mapUser,
+} from "@/lib/db/supabase/mappers";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -20,174 +40,6 @@ import type {
   PurifierDevice,
   UserAccount,
 } from "@/types/domain";
-
-function makeInviteCode(): string {
-  return `AG-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-}
-
-function mapUser(row: Record<string, unknown>): UserAccount {
-  return {
-    id: String(row.id),
-    email: String(row.email),
-    displayName: String(row.display_name),
-    preferredExplanationStyle: row.preferred_explanation_style as ExplanationStyle,
-    preferredLocale: String(row.preferred_locale ?? "en"),
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapHousehold(row: Record<string, unknown>): Household {
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    createdBy: String(row.created_by),
-    inviteCode: String(row.invite_code),
-    pollutionEventAcknowledgedAt: (row.pollution_event_acknowledged_at as string | null) ?? null,
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapMember(row: Record<string, unknown>): FamilyMember {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    linkedUserId: (row.linked_user_id as string | null) ?? null,
-    name: String(row.name),
-    ageGroup: row.age_group as FamilyMember["ageGroup"],
-    role: row.role as FamilyMember["role"],
-    managedByGuardian: Boolean(row.managed_by_guardian),
-    dailyActivities: (row.daily_activities as string[]) ?? [],
-    outdoorExposure: row.outdoor_exposure as FamilyMember["outdoorExposure"],
-    sensitivities: (row.sensitivities as string[]) ?? [],
-    notificationEnabled: Boolean(row.notification_enabled),
-    notificationChannel: row.notification_channel as FamilyMember["notificationChannel"],
-    avatarColor: String(row.avatar_color ?? "#DDF3E5"),
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapLocation(row: Record<string, unknown>): HouseholdLocation {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    label: String(row.label),
-    city: String(row.city),
-    region: (row.region as string | null) ?? null,
-    countryCode: String(row.country_code),
-    latitude: Number(row.latitude),
-    longitude: Number(row.longitude),
-    aqiStandard: row.aqi_standard as HouseholdLocation["aqiStandard"],
-    isPrimary: Boolean(row.is_primary),
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapActivity(row: Record<string, unknown>): FamilyActivity {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    memberId: String(row.member_id),
-    title: String(row.title),
-    category: row.category as FamilyActivity["category"],
-    scheduledStart: String(row.scheduled_start),
-    durationMinutes: Number(row.duration_minutes),
-    isOutdoor: Boolean(row.is_outdoor),
-    isRecurring: Boolean(row.is_recurring),
-    recurrenceDays: (row.recurrence_days as string[]) ?? [],
-    isEnabled: Boolean(row.is_enabled),
-    status: row.status as FamilyActivity["status"],
-    suggestedTime: (row.suggested_time as string | null) ?? null,
-    suggestedNote: (row.suggested_note as string | null) ?? null,
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapRoom(row: Record<string, unknown>): HomeRoom {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    name: String(row.name),
-    roomType: row.room_type as HomeRoom["roomType"],
-    sizeSqm: Number(row.size_sqm),
-    ventilationType: row.ventilation_type as HomeRoom["ventilationType"],
-    hasWindows: Boolean(row.has_windows),
-    indoorSources: (row.indoor_sources as string[]) ?? [],
-    cookingExposure: row.cooking_exposure as HomeRoom["cookingExposure"],
-    hasPurifier: Boolean(row.has_purifier),
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapIndoorReading(row: Record<string, unknown>): IndoorReading {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    roomId: String(row.room_id),
-    sourceKind: row.source_kind as IndoorReading["sourceKind"],
-    sensorDeviceId: (row.sensor_device_id as string | null) ?? null,
-    pm25: row.pm25_ugm3 === null ? null : Number(row.pm25_ugm3),
-    pm10: row.pm10_ugm3 === null ? null : Number(row.pm10_ugm3),
-    co2Ppm: row.co2_ppm === null ? null : Number(row.co2_ppm),
-    humidityPct: row.humidity_pct === null ? null : Number(row.humidity_pct),
-    measuredAt: String(row.measured_at),
-  };
-}
-
-function mapPurifier(row: Record<string, unknown>): PurifierDevice {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    roomId: (row.room_id as string | null) ?? null,
-    modelName: String(row.model_name),
-    filterType: String(row.filter_type),
-    roomCoverageSqm: Number(row.room_coverage_sqm),
-    installedAt: String(row.installed_at),
-    manufacturerIntervalDays: Number(row.manufacturer_interval_days),
-    notes: (row.notes as string | null) ?? null,
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapBroadcast(row: Record<string, unknown>): BroadcastMessage {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    senderName: String(row.sender_name),
-    title: String(row.title),
-    message: String(row.message),
-    kind: row.kind as BroadcastMessage["kind"],
-    recipientMemberIds: (row.recipient_member_ids as string[]) ?? [],
-    acknowledgedBy: (row.acknowledged_by as string[]) ?? [],
-    completedBy: (row.completed_by as string[]) ?? [],
-    createdAt: String(row.created_at),
-  };
-}
-
-function mapActionLog(row: Record<string, unknown>): ActionLog {
-  return {
-    id: String(row.id),
-    householdId: String(row.household_id),
-    memberId: (row.member_id as string | null) ?? null,
-    actionKind: row.action_kind as ActionLog["actionKind"],
-    title: String(row.title),
-    impactCategory: row.impact_category as ActionLog["impactCategory"],
-    estimatedCo2SavedKg:
-      row.estimated_co2_saved_kg === null ? null : Number(row.estimated_co2_saved_kg),
-    assumptions: (row.assumptions as string | null) ?? null,
-    loggedAt: String(row.logged_at),
-  };
-}
-
-function mapConsent(row: Record<string, unknown>): ConsentRecord {
-  return {
-    id: String(row.id),
-    userId: String(row.user_id),
-    householdId: String(row.household_id),
-    consentType: row.consent_type as ConsentRecord["consentType"],
-    granted: Boolean(row.granted),
-    grantedAt: String(row.granted_at),
-  };
-}
 
 // ============================================================================
 // Auth & Account Operations
@@ -536,152 +388,79 @@ export async function sbSeedDemoHouseholdForUser(userId: string): Promise<Househ
 
   const { data: insertedMembers } = await supabase
     .from("family_members")
-    .insert([
-      {
+    .insert(
+      getDemoMemberSpecs(displayName).map((m) => ({
         household_id: hh.id,
-        linked_user_id: userId,
-        name: displayName,
-        age_group: "adult",
-        role: "guardian",
-        managed_by_guardian: false,
-        daily_activities: ["Work commute", "Grocery errands"],
-        outdoor_exposure: "moderate",
-        sensitivities: [],
-        notification_channel: "in_app",
-        avatar_color: "#DDF3E5",
-      },
-      {
-        household_id: hh.id,
-        linked_user_id: null,
-        name: "Aarav",
-        age_group: "child",
-        role: "member",
-        managed_by_guardian: true,
-        daily_activities: ["School bus", "Football practice"],
-        outdoor_exposure: "high",
-        sensitivities: ["Dust / seasonal sensitivity"],
-        notification_channel: "in_app",
-        avatar_color: "#DCEEFF",
-      },
-      {
-        household_id: hh.id,
-        linked_user_id: null,
-        name: "Dadi (Grandma)",
-        age_group: "older_adult",
-        role: "member",
-        managed_by_guardian: false,
-        daily_activities: ["Morning park walk"],
-        outdoor_exposure: "moderate",
-        sensitivities: ["Sensitive to winter smog"],
-        notification_channel: "digest",
-        avatar_color: "#EAE3FA",
-      },
-    ])
+        linked_user_id: m.isPrimaryAccount ? userId : null,
+        name: m.name,
+        age_group: m.ageGroup,
+        role: m.role,
+        managed_by_guardian: m.managedByGuardian,
+        daily_activities: m.dailyActivities,
+        outdoor_exposure: m.outdoorExposure,
+        sensitivities: m.sensitivities,
+        notification_channel: m.notificationChannel,
+        avatar_color: m.avatarColor,
+      }))
+    )
     .select("*");
-
-  const parent = insertedMembers?.[0];
-  const child = insertedMembers?.[1];
-  const elder = insertedMembers?.[2];
 
   await supabase.from("locations").insert({
     household_id: hh.id,
-    label: "New Delhi, India",
-    city: "New Delhi",
-    region: "Delhi",
-    country_code: "IN",
-    latitude: 28.6139,
-    longitude: 77.209,
-    aqi_standard: "INDIA_CPCB",
+    label: DEMO_LOCATION_SPEC.label,
+    city: DEMO_LOCATION_SPEC.city,
+    region: DEMO_LOCATION_SPEC.region,
+    country_code: DEMO_LOCATION_SPEC.countryCode,
+    latitude: DEMO_LOCATION_SPEC.latitude,
+    longitude: DEMO_LOCATION_SPEC.longitude,
+    aqi_standard: DEMO_LOCATION_SPEC.aqiStandard,
     is_primary: true,
   });
 
-  if (parent && child && elder) {
-    await supabase.from("activities").insert([
-      {
+  if (insertedMembers && insertedMembers.length >= 3) {
+    await supabase.from("activities").insert(
+      DEMO_ACTIVITY_SPECS.map((act) => ({
         household_id: hh.id,
-        member_id: elder.id,
-        title: "Morning Walk",
-        category: "morning_walk",
-        scheduled_start: "07:00",
-        duration_minutes: 40,
-        is_outdoor: true,
-        is_recurring: true,
-        recurrence_days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-      },
-      {
-        household_id: hh.id,
-        member_id: child.id,
-        title: "Football Practice",
-        category: "outdoor_sports",
-        scheduled_start: "17:00",
-        duration_minutes: 60,
-        is_outdoor: true,
-        is_recurring: true,
-        recurrence_days: ["Mon", "Wed", "Fri"],
-      },
-      {
-        household_id: hh.id,
-        member_id: parent.id,
-        title: "Office Commute",
-        category: "office_commute",
-        scheduled_start: "08:45",
-        duration_minutes: 45,
-        is_outdoor: false,
-        is_recurring: true,
-        recurrence_days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-      },
-    ]);
+        member_id: insertedMembers[act.memberIndex].id,
+        title: act.title,
+        category: act.category,
+        scheduled_start: act.scheduledStart,
+        duration_minutes: act.durationMinutes,
+        is_outdoor: act.isOutdoor,
+        is_recurring: act.isRecurring,
+        recurrence_days: act.recurrenceDays,
+      }))
+    );
   }
 
   const { data: rooms } = await supabase
     .from("rooms")
-    .insert([
-      {
+    .insert(
+      DEMO_ROOM_SPECS.map((rm) => ({
         household_id: hh.id,
-        name: "Living Room",
-        room_type: "living_room",
-        size_sqm: 26,
-        ventilation_type: "natural_windows",
-        has_windows: true,
-        indoor_sources: [],
-        cooking_exposure: "low",
-        has_purifier: true,
-      },
-      {
-        household_id: hh.id,
-        name: "Kitchen",
-        room_type: "kitchen",
-        size_sqm: 14,
-        ventilation_type: "exhaust_fan",
-        has_windows: true,
-        indoor_sources: ["Gas stove cooking"],
-        cooking_exposure: "high",
-        has_purifier: false,
-      },
-      {
-        household_id: hh.id,
-        name: "Aarav's Room",
-        room_type: "childrens_room",
-        size_sqm: 16,
-        ventilation_type: "natural_windows",
-        has_windows: true,
-        indoor_sources: [],
-        cooking_exposure: "none",
-        has_purifier: true,
-      },
-    ])
+        name: rm.name,
+        room_type: rm.roomType,
+        size_sqm: rm.sizeSqm,
+        ventilation_type: rm.ventilationType,
+        has_windows: rm.hasWindows,
+        indoor_sources: rm.indoorSources,
+        cooking_exposure: rm.cookingExposure,
+        has_purifier: rm.hasPurifier,
+      }))
+    )
     .select("*");
 
   if (rooms?.[0]) {
+    const pur = getDemoPurifierSpec();
     await supabase.from("purifier_devices").insert({
       household_id: hh.id,
       room_id: rooms[0].id,
-      model_name: "HEPA H13 Family Purifier",
-      filter_type: "True HEPA H13 + Activated Carbon",
-      room_coverage_sqm: 32,
-      installed_at: new Date(Date.now() - 120 * 86400_000).toISOString().slice(0, 10),
-      manufacturer_interval_days: 180,
-      notes: "Manufacturer suggests checking pre-filter monthly in winter smog season.",
+      model_name: pur.modelName,
+      filter_type: pur.filterType,
+      room_coverage_sqm: pur.roomCoverageSqm,
+      installed_at: pur.installedAt,
+      manufacturer_interval_days: pur.manufacturerIntervalDays,
+      notes: pur.notes,
     });
   }
 

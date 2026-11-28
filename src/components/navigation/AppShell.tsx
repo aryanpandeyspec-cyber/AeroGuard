@@ -50,6 +50,12 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7F0] text-[#24352D] pb-24 md:pb-8">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 clay-pill bg-[#276749] text-white px-4 py-2 text-sm font-bold shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-[#F8F7F0]/90 backdrop-blur-md border-b border-[#24352D]/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -124,7 +130,7 @@ export function AppShell({
 
         {/* Severe Pollution Event Banner */}
         {isSevereEvent && (
-          <div className="bg-[#9B2C2C] text-white px-4 py-2.5">
+          <div role="region" aria-live="polite" aria-label="High pollution alert" className="bg-[#9B2C2C] text-white px-4 py-2.5">
             <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -133,7 +139,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onOpenPollutionEvent}
-                className="clay-pill bg-white text-[#9B2C2C] px-3.5 py-1 text-xs font-bold hover:bg-[#FFE8B6] cursor-pointer"
+                className="clay-pill bg-white text-[#9B2C2C] px-3.5 py-1 text-xs font-bold hover:bg-[#FFE8B6] cursor-pointer clay-focus"
               >
                 Open Pollution Event Mode
               </button>
@@ -143,7 +149,7 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 outline-none">
         {children}
       </main>
 
