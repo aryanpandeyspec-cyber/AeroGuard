@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { getHouseholdWorkspace } from "@/lib/db/repository";
+import { getHouseholdWorkspaceRepo } from "@/lib/db/index";
 import { checkRateLimit } from "@/lib/env/cache";
 import { planCleanRoutes } from "@/lib/routing/clean-route";
 import { routePlannerSchema } from "@/lib/validation/schemas";
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const householdId = await resolveActiveHouseholdId(user.id);
     let fallbackStandard = undefined;
     if (householdId) {
-      const ws = getHouseholdWorkspace(user.id, householdId);
+      const ws = await getHouseholdWorkspaceRepo(user.id, householdId);
       fallbackStandard = ws.primaryLocation?.aqiStandard;
     }
 

@@ -42,6 +42,11 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => Promise
       if (!res.ok) {
         throw new Error(json.error || "Authentication failed.");
       }
+      if (json.requiresEmailConfirmation) {
+        setError(json.message || "Check your email inbox to confirm your account, then sign in.");
+        setMode("signin");
+        return;
+      }
       await onAuthenticated();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");

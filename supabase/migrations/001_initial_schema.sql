@@ -23,6 +23,8 @@ create table if not exists public.households (
   created_by uuid not null references public.users(id) on delete cascade,
   invite_code text not null unique,
   pollution_event_acknowledged_at timestamptz,
+  recommendation_states jsonb not null default '{}'::jsonb,
+  readiness_completed_keys text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -311,27 +313,40 @@ create index if not exists idx_rooms_household on public.rooms(household_id);
 create index if not exists idx_indoor_readings_room on public.indoor_readings(room_id, measured_at desc);
 create index if not exists idx_action_logs_household on public.action_logs(household_id, logged_at desc);
 create index if not exists idx_notifications_household on public.notifications(household_id, created_at desc);
+create index if not exists idx_activities_member on public.activities(member_id);
+create index if not exists idx_purifiers_household on public.purifier_devices(household_id);
+create index if not exists idx_chat_sessions_household on public.chat_sessions(household_id);
+create index if not exists idx_chat_messages_session on public.chat_messages(session_id, created_at asc);
 
 -- ==============================================================================
--- Helper Function & Row Level Security (RLS)
+-- Helper Function (in private schema) & Row Level Security (RLS)
 -- ==============================================================================
-create or replace function public.is_household_member(hid uuid)
+create schema if not exists private;
+
+create or replace function private.is_household_member(hid uuid)
 returns boolean
 language sql
 security definer
+set search_path = ''
 stable
 as $$
   select exists (
     select 1 from public.household_memberships m
-    where m.household_id = hid and m.user_id = auth.uid()
+    where m.household_id = hid and m.user_id = (select auth.uid())
   );
 $$;
+
+revoke all on function private.is_household_member(uuid) from public;
+grant usage on schema private to authenticated;
+grant execute on function private.is_household_member(uuid) to authenticated;
 
 alter table public.users enable row level security;
 alter table public.households enable row level security;
 alter table public.household_memberships enable row level security;
 alter table public.family_members enable row level security;
 alter table public.locations enable row level security;
+alter table public.provider_metadata enable row level security;
+alter table public.monitoring_stations enable row level security;
 alter table public.air_readings enable row level security;
 alter table public.forecasts enable row level security;
 alter table public.activities enable row level security;
@@ -347,22 +362,50 @@ alter table public.action_logs enable row level security;
 alter table public.notifications enable row level security;
 alter table public.consent_records enable row level security;
 
-create policy "users_own_profile" on public.users for all using (id = auth.uid()) with check (id = auth.uid());
-create policy "households_member_access" on public.households for all using (public.is_household_member(id)) with check (created_by = auth.uid());
-create policy "memberships_member_access" on public.household_memberships for all using (user_id = auth.uid() or public.is_household_member(household_id));
-create policy "family_members_household_iso" on public.family_members for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "locations_household_iso" on public.locations for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "air_readings_household_iso" on public.air_readings for all using (exists (select 1 from public.locations l where l.id = location_id and public.is_household_member(l.household_id)));
-create policy "forecasts_household_iso" on public.forecasts for all using (exists (select 1 from public.locations l where l.id = location_id and public.is_household_member(l.household_id)));
-create policy "activities_household_iso" on public.activities for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "recommendations_household_iso" on public.recommendations for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "rec_evidence_household_iso" on public.recommendation_evidence for all using (exists (select 1 from public.recommendations r where r.id = recommendation_id and public.is_household_member(r.household_id)));
-create policy "rooms_household_iso" on public.rooms for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "indoor_readings_household_iso" on public.indoor_readings for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "purifiers_household_iso" on public.purifier_devices for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "reminders_household_iso" on public.maintenance_reminders for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "chat_sessions_household_iso" on public.chat_sessions for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "chat_messages_household_iso" on public.chat_messages for all using (exists (select 1 from public.chat_sessions s where s.id = session_id and public.is_household_member(s.household_id)));
-create policy "action_logs_household_iso" on public.action_logs for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "notifications_household_iso" on public.notifications for all using (public.is_household_member(household_id)) with check (public.is_household_member(household_id));
-create policy "consent_records_own" on public.consent_records for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "users_own_profile" on public.users for all to authenticated
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
+create policy "households_member_access" on public.households for select to authenticated
+  using (private.is_household_member(id) or created_by = (select auth.uid()));
+create policy "households_insert_own" on public.households for insert to authenticated
+  with check (created_by = (select auth.uid()));
+create policy "households_update_member" on public.households for update to authenticated
+  using (private.is_household_member(id)) with check (private.is_household_member(id));
+create policy "households_delete_owner" on public.households for delete to authenticated
+  using (created_by = (select auth.uid()));
+create policy "memberships_member_access" on public.household_memberships for all to authenticated
+  using (user_id = (select auth.uid()) or private.is_household_member(household_id))
+  with check (user_id = (select auth.uid()) or private.is_household_member(household_id));
+create policy "family_members_household_iso" on public.family_members for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "locations_household_iso" on public.locations for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "provider_metadata_read" on public.provider_metadata for select to authenticated using (true);
+create policy "monitoring_stations_read" on public.monitoring_stations for select to authenticated using (true);
+create policy "air_readings_household_iso" on public.air_readings for all to authenticated
+  using (exists (select 1 from public.locations l where l.id = location_id and private.is_household_member(l.household_id)));
+create policy "forecasts_household_iso" on public.forecasts for all to authenticated
+  using (exists (select 1 from public.locations l where l.id = location_id and private.is_household_member(l.household_id)));
+create policy "activities_household_iso" on public.activities for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "recommendations_household_iso" on public.recommendations for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "rec_evidence_household_iso" on public.recommendation_evidence for all to authenticated
+  using (exists (select 1 from public.recommendations r where r.id = recommendation_id and private.is_household_member(r.household_id)));
+create policy "rooms_household_iso" on public.rooms for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "indoor_readings_household_iso" on public.indoor_readings for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "purifiers_household_iso" on public.purifier_devices for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "reminders_household_iso" on public.maintenance_reminders for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "chat_sessions_household_iso" on public.chat_sessions for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "chat_messages_household_iso" on public.chat_messages for all to authenticated
+  using (exists (select 1 from public.chat_sessions s where s.id = session_id and private.is_household_member(s.household_id)));
+create policy "action_logs_household_iso" on public.action_logs for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "notifications_household_iso" on public.notifications for all to authenticated
+  using (private.is_household_member(household_id)) with check (private.is_household_member(household_id));
+create policy "consent_records_own" on public.consent_records for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));

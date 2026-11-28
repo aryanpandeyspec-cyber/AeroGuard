@@ -5,11 +5,11 @@ import {
   setActiveHouseholdCookie,
 } from "@/lib/api/helpers";
 import {
-  createHousehold,
-  getUserHouseholds,
-  joinHouseholdByCode,
-  seedDemoHouseholdForUser,
-} from "@/lib/db/repository";
+  createHouseholdRepo,
+  getUserHouseholdsRepo,
+  joinHouseholdByCodeRepo,
+  seedDemoHouseholdForUserRepo,
+} from "@/lib/db/index";
 import { createHouseholdSchema, joinHouseholdSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
@@ -17,7 +17,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json({ households: getUserHouseholds(user.id) });
+  return NextResponse.json({ households: await getUserHouseholdsRepo(user.id) });
 }
 
 export async function POST(req: Request) {
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body.action === "switch" && typeof body.householdId === "string") {
-      const all = getUserHouseholds(user.id);
+      const all = await getUserHouseholdsRepo(user.id);
       if (!all.some((h) => h.household.id === body.householdId)) {
         return NextResponse.json({ error: "Household access denied." }, { status: 403 });
       }
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "seed_demo") {
-      const household = seedDemoHouseholdForUser(user.id);
+      const household = await seedDemoHouseholdForUserRepo(user.id);
       await setActiveHouseholdCookie(household.id);
       return NextResponse.json({ household }, { status: 201 });
     }
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       if (!parsed.success) {
         return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
       }
-      const household = joinHouseholdByCode(user.id, parsed.data.inviteCode);
+      const household = await joinHouseholdByCodeRepo(user.id, parsed.data.inviteCode);
       await setActiveHouseholdCookie(household.id);
       return NextResponse.json({ household }, { status: 201 });
     }
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
-    const household = createHousehold(user.id, parsed.data.name);
+    const household = await createHouseholdRepo(user.id, parsed.data.name);
     await setActiveHouseholdCookie(household.id);
     return NextResponse.json({ household }, { status: 201 });
   } catch (err) {

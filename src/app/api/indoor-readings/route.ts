@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addIndoorReading } from "@/lib/db/repository";
+import { addIndoorReadingRepo } from "@/lib/db/index";
 import { indoorReadingInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const reading = addIndoorReading(user.id, householdId, {
+    const reading = await addIndoorReadingRepo(user.id, householdId, {
       roomId: parsed.data.roomId,
       sourceKind: parsed.data.sourceKind,
       sensorDeviceId: parsed.data.sensorDeviceId ?? null,

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { updateBroadcastStatus } from "@/lib/db/repository";
+import { updateBroadcastStatusRepo } from "@/lib/db/index";
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -19,7 +19,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       return NextResponse.json({ error: "memberId and valid action are required." }, { status: 400 });
     }
 
-    const broadcast = updateBroadcastStatus(user.id, householdId, id, body.memberId, body.action);
+    const broadcast = await updateBroadcastStatusRepo(user.id, householdId, id, body.memberId, body.action);
     return NextResponse.json({ broadcast });
   } catch (err) {
     return handleApiError(err);

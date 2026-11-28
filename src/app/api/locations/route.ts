@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { saveHouseholdLocation } from "@/lib/db/repository";
+import { saveHouseholdLocationRepo } from "@/lib/db/index";
 import { locationInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
-    const location = saveHouseholdLocation(user.id, householdId, parsed.data);
+    const location = await saveHouseholdLocationRepo(user.id, householdId, parsed.data);
     return NextResponse.json({ location }, { status: 201 });
   } catch (err) {
     return handleApiError(err);

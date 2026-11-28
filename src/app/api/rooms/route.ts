@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addRoom } from "@/lib/db/repository";
+import { addRoomRepo } from "@/lib/db/index";
 import { roomInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const room = addRoom(user.id, householdId, parsed.data);
+    const room = await addRoomRepo(user.id, householdId, parsed.data);
     return NextResponse.json({ room }, { status: 201 });
   } catch (err) {
     return handleApiError(err);

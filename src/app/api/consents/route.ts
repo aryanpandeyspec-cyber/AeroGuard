@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { saveConsent } from "@/lib/db/repository";
+import { saveConsentRepo } from "@/lib/db/index";
 import type { ConsentRecord } from "@/types/domain";
 
 export async function POST(req: Request) {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json({ error: "Invalid consent type." }, { status: 400 });
     }
-    const record = saveConsent(user.id, householdId, body.consentType, Boolean(body.granted));
+    const record = await saveConsentRepo(user.id, householdId, body.consentType, Boolean(body.granted));
     return NextResponse.json({ record });
   } catch (err) {
     return handleApiError(err);

@@ -1,20 +1,19 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth/session";
-import { ForbiddenError, getUserById, getUserHouseholds } from "@/lib/db/repository";
+import {
+  ForbiddenError,
+  getAuthenticatedUser,
+  getUserHouseholdsRepo,
+} from "@/lib/db/index";
 
 export const ACTIVE_HOUSEHOLD_COOKIE = "aeroguard_household";
 
 export async function requireUser() {
-  const userId = await getSessionUserId();
-  if (!userId) {
-    return null;
-  }
-  return getUserById(userId);
+  return getAuthenticatedUser();
 }
 
 export async function resolveActiveHouseholdId(userId: string, explicitId?: string | null): Promise<string | null> {
-  const memberships = getUserHouseholds(userId);
+  const memberships = await getUserHouseholdsRepo(userId);
   if (memberships.length === 0) return null;
   if (explicitId && memberships.some((m) => m.household.id === explicitId)) {
     return explicitId;

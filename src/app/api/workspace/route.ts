@@ -4,7 +4,7 @@ import {
   requireUser,
   resolveActiveHouseholdId,
 } from "@/lib/api/helpers";
-import { getHouseholdWorkspace } from "@/lib/db/repository";
+import { getHouseholdWorkspaceRepo } from "@/lib/db/index";
 import { checkRateLimit } from "@/lib/env/cache";
 import { getEnvironmentalSnapshot } from "@/lib/env/service";
 import {
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
       });
     }
 
-    const ws = getHouseholdWorkspace(user.id, householdId);
+    const ws = await getHouseholdWorkspaceRepo(user.id, householdId);
 
     if (!ws.primaryLocation) {
       return NextResponse.json({

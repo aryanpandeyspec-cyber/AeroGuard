@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addPurifier } from "@/lib/db/repository";
+import { addPurifierRepo } from "@/lib/db/index";
 import { purifierInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const purifier = addPurifier(user.id, householdId, {
+    const purifier = await addPurifierRepo(user.id, householdId, {
       ...parsed.data,
       roomId: parsed.data.roomId ?? null,
       notes: parsed.data.notes ?? null,

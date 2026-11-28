@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addActionLog, toggleReadinessKey } from "@/lib/db/repository";
+import { addActionLogRepo, toggleReadinessKeyRepo } from "@/lib/db/index";
 import { actionLogInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body.readinessKey && typeof body.readinessKey === "string") {
-      const completedKeys = toggleReadinessKey(user.id, householdId, body.readinessKey);
+      const completedKeys = await toggleReadinessKeyRepo(user.id, householdId, body.readinessKey);
       return NextResponse.json({ completedKeys });
     }
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const log = addActionLog(user.id, householdId, {
+    const log = await addActionLogRepo(user.id, householdId, {
       memberId: parsed.data.memberId ?? null,
       actionKind: parsed.data.actionKind,
       title: parsed.data.title,

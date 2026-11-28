@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addActionLog, setRecommendationStatus } from "@/lib/db/repository";
+import { addActionLogRepo, setRecommendationStatusRepo } from "@/lib/db/index";
 
 const recPatchSchema = z.object({
   status: z.enum(["active", "accepted", "completed", "dismissed"]),
@@ -26,10 +26,10 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     }
 
     const { status, title, category, memberId } = parsed.data;
-    setRecommendationStatus(user.id, householdId, id, status);
+    await setRecommendationStatusRepo(user.id, householdId, id, status);
 
     if (status === "completed") {
-      addActionLog(user.id, householdId, {
+      await addActionLogRepo(user.id, householdId, {
         memberId: memberId ?? null,
         actionKind: category === "indoor" ? "indoor_improvement" : "recommendation_completed",
         title: title ?? "Completed air protection recommendation",

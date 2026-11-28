@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { setSessionCookie } from "@/lib/auth/session";
-import { createUserAccount, seedDemoHouseholdForUser } from "@/lib/db/repository";
 import { setActiveHouseholdCookie } from "@/lib/api/helpers";
+import {
+  seedDemoHouseholdForUserRepo,
+  signUpAndCreateSession,
+} from "@/lib/db/index";
 import { checkRateLimit } from "@/lib/env/cache";
 import { signUpSchema } from "@/lib/validation/schemas";
 
@@ -20,12 +22,20 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = createUserAccount(parsed.data);
-    await setSessionCookie(user.id);
+    const { user, requiresEmailConfirmation } = await signUpAndCreateSession(parsed.data);
+    if (requiresEmailConfirmation) {
+      return NextResponse.json(
+        {
+          user,
+          requiresEmailConfirmation: true,
+          message: "Check your email inbox to confirm your account, then sign in.",
+        },
+        { status: 201 }
+      );
+    }
 
-    // Optional quick-start demo household if user clicks "Try with Sample Family"
     if (body?.seedDemo === true) {
-      const household = seedDemoHouseholdForUser(user.id);
+      const household = await seedDemoHouseholdForUserRepo(user.id);
       await setActiveHouseholdCookie(household.id);
       return NextResponse.json({ user, household }, { status: 201 });
     }

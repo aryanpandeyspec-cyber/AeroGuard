@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { clearSessionCookie } from "@/lib/auth/session";
 import { handleApiError, requireUser } from "@/lib/api/helpers";
-import { deleteUserAccount, getUserHouseholds, updateUserPreferences } from "@/lib/db/repository";
+import {
+  deleteUserAccountRepo,
+  getUserHouseholdsRepo,
+  updateUserPreferencesRepo,
+} from "@/lib/db/index";
 import { explanationStyleSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
@@ -9,7 +12,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ user: null, households: [] });
   }
-  const households = getUserHouseholds(user.id);
+  const households = await getUserHouseholdsRepo(user.id);
   return NextResponse.json({ user, households });
 }
 
@@ -23,7 +26,7 @@ export async function PATCH(req: Request) {
     const style = body.preferredExplanationStyle
       ? explanationStyleSchema.parse(body.preferredExplanationStyle)
       : undefined;
-    const updated = updateUserPreferences(user.id, {
+    const updated = await updateUserPreferencesRepo(user.id, {
       displayName: typeof body.displayName === "string" ? body.displayName.trim() : undefined,
       preferredExplanationStyle: style,
       preferredLocale: typeof body.preferredLocale === "string" ? body.preferredLocale : undefined,
@@ -40,8 +43,7 @@ export async function DELETE() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    deleteUserAccount(user.id);
-    await clearSessionCookie();
+    await deleteUserAccountRepo(user.id);
     return NextResponse.json({ deleted: true });
   } catch (err) {
     return handleApiError(err);

@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { askAeroAssistant } from "@/lib/ai/aero";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
 import {
-  appendChatMessages,
-  createNewChatSession,
-  getHouseholdWorkspace,
-  getOrCreateChatSession,
-  listChatSessions,
-} from "@/lib/db/repository";
+  appendChatMessagesRepo,
+  createNewChatSessionRepo,
+  getHouseholdWorkspaceRepo,
+  getOrCreateChatSessionRepo,
+  listChatSessionsRepo,
+} from "@/lib/db/index";
 import { getEnvironmentalSnapshot } from "@/lib/env/service";
 import { checkRateLimit } from "@/lib/env/cache";
 import { evaluateHouseholdSafety } from "@/lib/safety/engine";
@@ -23,8 +23,8 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const sessionId = searchParams.get("sessionId");
-    const sessions = listChatSessions(user.id, householdId);
-    const current = getOrCreateChatSession(user.id, householdId, sessionId, user.preferredExplanationStyle);
+    const sessions = await listChatSessionsRepo(user.id, householdId);
+    const current = await getOrCreateChatSessionRepo(user.id, householdId, sessionId, user.preferredExplanationStyle);
 
     return NextResponse.json({
       sessions,
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body.action === "new_session") {
-      const session = createNewChatSession(user.id, householdId, user.preferredExplanationStyle);
+      const session = await createNewChatSessionRepo(user.id, householdId, user.preferredExplanationStyle);
       return NextResponse.json({ session, messages: [] }, { status: 201 });
     }
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const ws = getHouseholdWorkspace(user.id, householdId);
+    const ws = await getHouseholdWorkspaceRepo(user.id, householdId);
     if (!ws.primaryLocation) {
       return NextResponse.json(
         { error: "Please select a household location before chatting with Aero." },
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
       rooms: ws.rooms,
     });
 
-    const { session } = getOrCreateChatSession(
+    const { session } = await getOrCreateChatSessionRepo(
       user.id,
       householdId,
       parsed.data.sessionId,
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
       },
     });
 
-    const created = appendChatMessages(user.id, householdId, session.id, [
+    const created = await appendChatMessagesRepo(user.id, householdId, session.id, [
       {
         role: "user",
         content: parsed.data.message,

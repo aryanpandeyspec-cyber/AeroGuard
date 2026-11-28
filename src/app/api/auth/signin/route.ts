@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { setSessionCookie } from "@/lib/auth/session";
-import { authenticateUser, getUserHouseholds } from "@/lib/db/repository";
 import { setActiveHouseholdCookie } from "@/lib/api/helpers";
+import { getUserHouseholdsRepo, signInAndCreateSession } from "@/lib/db/index";
 import { checkRateLimit } from "@/lib/env/cache";
 import { signInSchema } from "@/lib/validation/schemas";
 
@@ -20,13 +19,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = authenticateUser(parsed.data.email, parsed.data.password);
+    const user = await signInAndCreateSession(parsed.data.email, parsed.data.password);
     if (!user) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
-    await setSessionCookie(user.id);
-    const households = getUserHouseholds(user.id);
+    const households = await getUserHouseholdsRepo(user.id);
     if (households[0]) {
       await setActiveHouseholdCookie(households[0].household.id);
     }

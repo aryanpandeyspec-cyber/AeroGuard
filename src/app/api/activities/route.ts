@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addActivity } from "@/lib/db/repository";
+import { addActivityRepo } from "@/lib/db/index";
 import { activityInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const activity = addActivity(user.id, householdId, parsed.data);
+    const activity = await addActivityRepo(user.id, householdId, parsed.data);
     return NextResponse.json({ activity }, { status: 201 });
   } catch (err) {
     return handleApiError(err);

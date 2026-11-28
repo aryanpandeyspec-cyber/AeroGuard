@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
-import { addBroadcast } from "@/lib/db/repository";
+import { addBroadcastRepo } from "@/lib/db/index";
 import { broadcastInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
-    const broadcast = addBroadcast(user.id, householdId, parsed.data);
+    const broadcast = await addBroadcastRepo(user.id, householdId, parsed.data);
     return NextResponse.json({ broadcast }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
