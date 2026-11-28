@@ -19,7 +19,7 @@ html,
 body {
   background-color: var(--bg-ivory);
   color: var(--text-main);
-  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -28,7 +28,7 @@ h2,
 h3,
 h4,
 .font-display {
-  font-family: var(--font-nunito), "Nunito Sans", var(--font-inter), sans-serif;
+  font-family: "Nunito Sans", "Inter", system-ui, sans-serif;
 }
 
 /* ==========================================================================
