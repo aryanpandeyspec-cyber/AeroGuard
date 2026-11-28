@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+:root {
+  --bg-ivory: #f8f7f0;
+  --surface-ivory: #fcfbf6;
+  --surface-mint: #ddf3e5;
+  --accent-sage: #a8d5b5;
+  --accent-forest: #276749;
+  --surface-sky: #dceeff;
+  --surface-lavender: #eae3fa;
+  --surface-amber: #ffe8b6;
+  --surface-coral: #f7d5d1;
+  --text-main: #24352d;
+  --text-muted: #52675d;
+  --border-clay: rgba(36, 53, 45, 0.08);
+}
+
+html,
+body {
+  background-color: var(--bg-ivory);
+  color: var(--text-main);
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-nunito), "Nunito Sans", var(--font-inter), sans-serif;
+}
+
+/* ==========================================================================
+   CLAYMORPHISM DESIGN SYSTEM
+   Soft clay-like raised surfaces, controlled inset wells, tactile controls,
+   large rounded radii (20-28px), warm ambient shadows & high-contrast ink.
+   ========================================================================== */
+
+.clay-card {
+  background: var(--surface-ivory);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 28px -10px rgba(36, 53, 45, 0.1),
+    0 4px 10px -2px rgba(36, 53, 45, 0.05),
+    inset 0 2px 4px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px rgba(36, 53, 45, 0.04);
+}
+
+.clay-card-mint {
+  background: var(--surface-mint);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 14px 28px -10px rgba(39, 103, 73, 0.14),
+    inset 0 2px 5px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 6px rgba(39, 103, 73, 0.07);
+}
+
+.clay-card-sky {
+  background: var(--surface-sky);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 14px 28px -10px rgba(30, 80, 130, 0.12),
+    inset 0 2px 5px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px rgba(30, 80, 130, 0.06);
+}
+
+.clay-card-lavender {
+  background: var(--surface-lavender);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 14px 28px -10px rgba(80, 60, 130, 0.12),
+    inset 0 2px 5px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px rgba(80, 60, 130, 0.06);
+}
+
+.clay-card-amber {
+  background: var(--surface-amber);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 14px 28px -10px rgba(140, 95, 20, 0.14),
+    inset 0 2px 5px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 6px rgba(140, 95, 20, 0.07);
+}
+
+.clay-card-coral {
+  background: var(--surface-coral);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 14px 28px -10px rgba(150, 50, 45, 0.14),
+    inset 0 2px 5px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 6px rgba(150, 50, 45, 0.08);
+}
+
+.clay-inset {
+  background: #f1efe5;
+  border-radius: 18px;
+  border: 1px solid rgba(36, 53, 45, 0.06);
+  box-shadow:
+    inset 0 3px 7px rgba(36, 53, 45, 0.08),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.85);
+}
+
+.clay-btn {
+  border-radius: 18px;
+  font-weight: 600;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+  box-shadow:
+    0 8px 16px -6px rgba(36, 53, 45, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.08);
+}
+
+.clay-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.clay-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    0 3px 8px -3px rgba(36, 53, 45, 0.15),
+    inset 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.clay-btn:focus-visible,
+.clay-focus:focus-visible {
+  outline: 3px solid #276749;
+  outline-offset: 2px;
+}
+
+.clay-pill {
+  border-radius: 9999px;
+  box-shadow:
+    0 4px 10px -4px rgba(36, 53, 45, 0.12),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.8);
+}
+
+/* Custom scrollbar for warm aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1efe5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b9cabf;
+  border-radius: 9999px;
+}
