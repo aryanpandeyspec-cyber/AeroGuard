@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { handleApiError, requireUser } from "@/lib/api/helpers";
+import { handleApiError, parseJsonBody, requireUser } from "@/lib/api/helpers";
 import {
   deleteUserAccountRepo,
   getUserHouseholdsRepo,
   updateUserPreferencesRepo,
 } from "@/lib/db/index";
-import { explanationStyleSchema } from "@/lib/validation/schemas";
+import { userPreferencesPatchSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
   const user = await requireUser();
@@ -22,15 +22,10 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const body = await req.json();
-    const style = body.preferredExplanationStyle
-      ? explanationStyleSchema.parse(body.preferredExplanationStyle)
-      : undefined;
-    const updated = await updateUserPreferencesRepo(user.id, {
-      displayName: typeof body.displayName === "string" ? body.displayName.trim() : undefined,
-      preferredExplanationStyle: style,
-      preferredLocale: typeof body.preferredLocale === "string" ? body.preferredLocale : undefined,
-    });
+    const parsed = await parseJsonBody(req, userPreferencesPatchSchema);
+    if (parsed.response) return parsed.response;
+
+    const updated = await updateUserPreferencesRepo(user.id, parsed.data);
     return NextResponse.json({ user: updated });
   } catch (err) {
     return handleApiError(err);

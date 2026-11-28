@@ -1,19 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { LogOut, MapPin, Search, Shield, Trash2, X } from "lucide-react";
 import { ClayButton, ClayCard } from "@/components/ui/ClayPrimitives";
+import { usePlaceSearch, type PlaceResult } from "@/hooks/usePlaceSearch";
+import { apiRequest } from "@/lib/api/client";
 import type { AqiStandard, ExplanationStyle } from "@/types/domain";
 import type { WorkspacePayload } from "@/types/workspace";
-
-interface PlaceResult {
-  label: string;
-  city: string;
-  region: string | null;
-  countryCode: string;
-  latitude: number;
-  longitude: number;
-}
 
 export function SettingsModal({
   workspace,
@@ -26,9 +19,15 @@ export function SettingsModal({
   onRefresh: () => Promise<void>;
   onSignedOut: () => Promise<void>;
 }) {
-  const [searchQ, setSearchQ] = useState("");
-  const [places, setPlaces] = useState<PlaceResult[]>([]);
-  const [searchedLoc, setSearchedLoc] = useState(false);
+  const {
+    query: searchQ,
+    setQuery: setSearchQ,
+    results: places,
+    hasSearched: searchedLoc,
+    searchError,
+    runSearch: searchPlaces,
+  } = usePlaceSearch(true);
+
   const [style, setStyle] = useState<ExplanationStyle>(
     workspace.user.preferredExplanationStyle
   );
@@ -39,46 +38,13 @@ export function SettingsModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function searchPlaces(override?: string) {
-    const q = (override ?? searchQ).trim();
-    if (q.length < 2) return;
-    setError(null);
-    try {
-      const res = await fetch(`/api/locations/search?q=${encodeURIComponent(q)}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Location search failed.");
-      setPlaces(json.results || []);
-      setSearchedLoc(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Location search unavailable.");
-    }
-  }
-
-  useEffect(() => {
-    const q = searchQ.trim();
-    if (q.length < 3) {
-      setPlaces([]);
-      setSearchedLoc(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      searchPlaces(q);
-    }, 350);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQ]);
+  const activeError = error ?? searchError;
 
   async function selectPlace(place: PlaceResult) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/locations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(place),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Could not update location.");
+      await apiRequest("/api/locations", { method: "POST", body: place });
       await onRefresh();
       onClose();
     } catch (err) {
@@ -94,10 +60,9 @@ export function SettingsModal({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/locations", {
+      await apiRequest("/api/locations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           label: workspace.primaryLocation.label,
           city: workspace.primaryLocation.city,
           region: workspace.primaryLocation.region,
@@ -105,9 +70,8 @@ export function SettingsModal({
           latitude: workspace.primaryLocation.latitude,
           longitude: workspace.primaryLocation.longitude,
           aqiStandard: standard,
-        }),
+        },
       });
-      if (!res.ok) throw new Error("Failed to switch AQI standard.");
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update standard.");
@@ -118,10 +82,9 @@ export function SettingsModal({
 
   async function updateStyle(newStyle: ExplanationStyle) {
     setStyle(newStyle);
-    await fetch("/api/auth/me", {
+    await apiRequest("/api/auth/me", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preferredExplanationStyle: newStyle }),
+      body: { preferredExplanationStyle: newStyle },
     });
     await onRefresh();
   }
@@ -130,21 +93,20 @@ export function SettingsModal({
     consentType: "household_data" | "child_profile_guardian" | "location_lookup" | "notifications",
     granted: boolean
   ) {
-    await fetch("/api/consents", {
+    await apiRequest("/api/consents", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ consentType, granted }),
+      body: { consentType, granted },
     });
     await onRefresh();
   }
 
   async function handleSignOut() {
-    await fetch("/api/auth/signout", { method: "POST" });
+    await apiRequest("/api/auth/signout", { method: "POST" });
     await onSignedOut();
   }
 
   async function handleDeleteAccount() {
-    await fetch("/api/auth/me", { method: "DELETE" });
+    await apiRequest("/api/auth/me", { method: "DELETE" });
     await onSignedOut();
   }
 
@@ -168,13 +130,12 @@ export function SettingsModal({
           </button>
         </div>
 
-        {error && (
+        {activeError && (
           <div role="alert" className="clay-card-coral p-3 text-xs font-bold text-[#9B2C2C]">
-            {error}
+            {activeError}
           </div>
         )}
 
-        {/* Household Invite */}
         {workspace.household && (
           <div className="clay-card-mint p-4 text-sm space-y-1">
             <p className="font-bold">Household: {workspace.household.name}</p>
@@ -187,7 +148,6 @@ export function SettingsModal({
           </div>
         )}
 
-        {/* Location & Regional Standard */}
         <div className="space-y-3">
           <h3 className="font-display text-base font-bold flex items-center gap-2">
             <MapPin className="w-4 h-4 text-[#276749]" />
@@ -200,20 +160,22 @@ export function SettingsModal({
               placeholder="Change city, town, or neighborhood"
               className="flex-1 clay-inset px-3 py-2 text-sm"
             />
-            <ClayButton type="button" size="sm" onClick={() => searchPlaces()}>
+            <ClayButton type="button" size="sm" onClick={() => void searchPlaces()}>
               <Search className="w-4 h-4" />
               Search
             </ClayButton>
           </div>
           {searchedLoc && places.length === 0 && (
-            <p className="text-xs text-[#52675D]">No matching places found for &ldquo;{searchQ}&rdquo;.</p>
+            <p className="text-xs text-[#52675D]">
+              No matching places found for &ldquo;{searchQ}&rdquo;.
+            </p>
           )}
           {places.map((p, idx) => (
             <button
               key={idx}
               type="button"
               disabled={busy}
-              onClick={() => selectPlace(p)}
+              onClick={() => void selectPlace(p)}
               className="w-full text-left clay-inset px-3 py-2 text-xs font-bold hover:bg-[#DDF3E5] cursor-pointer"
             >
               {p.label} ({p.countryCode})
@@ -223,7 +185,7 @@ export function SettingsModal({
             <label className="block text-xs font-bold mb-1">Regional AQI Methodology</label>
             <select
               value={aqiStd}
-              onChange={(e) => updateStandardOnly(e.target.value as AqiStandard)}
+              onChange={(e) => void updateStandardOnly(e.target.value as AqiStandard)}
               className="w-full clay-inset px-3 py-2 text-sm"
             >
               <option value="INDIA_CPCB">India CPCB National AQI (0–500)</option>
@@ -233,7 +195,6 @@ export function SettingsModal({
           </div>
         </div>
 
-        {/* Default Explanation Style */}
         <div className="space-y-2">
           <label className="block font-display text-base font-bold">
             Aero AI Default Explanation Style
@@ -243,7 +204,7 @@ export function SettingsModal({
               <button
                 key={s}
                 type="button"
-                onClick={() => updateStyle(s)}
+                onClick={() => void updateStyle(s)}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize cursor-pointer ${
                   style === s ? "bg-[#276749] text-white" : "clay-inset"
                 }`}
@@ -254,7 +215,6 @@ export function SettingsModal({
           </div>
         </div>
 
-        {/* Consent & Privacy Controls */}
         <div className="space-y-2">
           <h3 className="font-display text-base font-bold flex items-center gap-2">
             <Shield className="w-4 h-4 text-[#276749]" />
@@ -263,7 +223,10 @@ export function SettingsModal({
           {(
             [
               { key: "location_lookup", label: "Allow neighborhood coordinate lookup for air data" },
-              { key: "child_profile_guardian", label: "Guardian management consent for child profiles" },
+              {
+                key: "child_profile_guardian",
+                label: "Guardian management consent for child profiles",
+              },
               { key: "notifications", label: "Allow household air broadcast alerts" },
             ] as const
           ).map((item) => {
@@ -278,7 +241,7 @@ export function SettingsModal({
                 <input
                   type="checkbox"
                   checked={granted}
-                  onChange={(e) => toggleConsent(item.key, e.target.checked)}
+                  onChange={(e) => void toggleConsent(item.key, e.target.checked)}
                   className="accent-[#276749] w-4 h-4"
                 />
               </label>
@@ -286,9 +249,8 @@ export function SettingsModal({
           })}
         </div>
 
-        {/* Sign Out & Account Deletion */}
         <div className="border-t border-[#24352D]/10 pt-4 flex flex-wrap items-center justify-between gap-3">
-          <ClayButton type="button" variant="soft" size="sm" onClick={handleSignOut}>
+          <ClayButton type="button" variant="soft" size="sm" onClick={() => void handleSignOut()}>
             <LogOut className="w-4 h-4" />
             Sign Out
           </ClayButton>
@@ -302,7 +264,12 @@ export function SettingsModal({
               Delete Account &amp; Household Data
             </button>
           ) : (
-            <ClayButton type="button" variant="danger" size="sm" onClick={handleDeleteAccount}>
+            <ClayButton
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => void handleDeleteAccount()}
+            >
               <Trash2 className="w-4 h-4" />
               Confirm Permanent Deletion
             </ClayButton>

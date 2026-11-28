@@ -38,3 +38,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local showcase media exports
+/AEROGUARD_VIDEO/
+/ss_linkdin/

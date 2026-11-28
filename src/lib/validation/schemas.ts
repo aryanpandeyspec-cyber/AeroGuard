@@ -140,3 +140,40 @@ export const routePlannerSchema = z.object({
   endQuery: z.string().trim().min(2),
   mode: z.enum(["walking", "cycling", "driving", "transit"]),
 });
+
+export const consentInputSchema = z.object({
+  consentType: z.enum([
+    "household_data",
+    "child_profile_guardian",
+    "location_lookup",
+    "notifications",
+  ]),
+  granted: z.boolean(),
+});
+
+export const userPreferencesPatchSchema = z.object({
+  displayName: z.string().trim().min(1).max(60).optional(),
+  preferredExplanationStyle: explanationStyleSchema.optional(),
+  preferredLocale: z.string().trim().min(2).max(16).optional(),
+});
+
+export const householdActionSchema = z.union([
+  z.object({
+    action: z.literal("switch"),
+    householdId: z.string().min(1, "Household ID is required."),
+  }),
+  z.object({
+    action: z.literal("seed_demo"),
+  }),
+  z.object({
+    action: z.literal("join"),
+    inviteCode: z.string().trim().min(4, "Enter a valid invite code.").max(20),
+  }),
+  createHouseholdSchema.extend({
+    action: z.undefined().optional(),
+  }),
+]);
+
+export const readinessToggleSchema = z.object({
+  readinessKey: z.string().trim().min(1).max(80),
+});

@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
-import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
+import { z } from "zod";
+import {
+  handleApiError,
+  parseJsonBody,
+  requireUser,
+  resolveActiveHouseholdId,
+} from "@/lib/api/helpers";
 import { addActionLogRepo, toggleReadinessKeyRepo } from "@/lib/db/index";
-import { actionLogInputSchema } from "@/lib/validation/schemas";
+import { actionLogInputSchema, readinessToggleSchema } from "@/lib/validation/schemas";
+
+const actionsPostSchema = z.union([readinessToggleSchema, actionLogInputSchema]);
 
 export async function POST(req: Request) {
   const user = await requireUser();
@@ -11,16 +19,16 @@ export async function POST(req: Request) {
     const householdId = await resolveActiveHouseholdId(user.id);
     if (!householdId) return NextResponse.json({ error: "No active household." }, { status: 400 });
 
-    const body = await req.json();
+    const parsed = await parseJsonBody(req, actionsPostSchema);
+    if (parsed.response) return parsed.response;
 
-    if (body.readinessKey && typeof body.readinessKey === "string") {
-      const completedKeys = await toggleReadinessKeyRepo(user.id, householdId, body.readinessKey);
+    if ("readinessKey" in parsed.data) {
+      const completedKeys = await toggleReadinessKeyRepo(
+        user.id,
+        householdId,
+        parsed.data.readinessKey
+      );
       return NextResponse.json({ completedKeys });
-    }
-
-    const parsed = actionLogInputSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     }
 
     const log = await addActionLogRepo(user.id, householdId, {

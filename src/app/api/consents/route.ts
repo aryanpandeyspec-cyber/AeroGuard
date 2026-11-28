@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { handleApiError, requireUser, resolveActiveHouseholdId } from "@/lib/api/helpers";
+import {
+  handleApiError,
+  parseJsonBody,
+  requireUser,
+  resolveActiveHouseholdId,
+} from "@/lib/api/helpers";
 import { saveConsentRepo } from "@/lib/db/index";
-import type { ConsentRecord } from "@/types/domain";
+import { consentInputSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
   const user = await requireUser();
@@ -11,18 +16,15 @@ export async function POST(req: Request) {
     const householdId = await resolveActiveHouseholdId(user.id);
     if (!householdId) return NextResponse.json({ error: "No active household." }, { status: 400 });
 
-    const body = (await req.json()) as {
-      consentType: ConsentRecord["consentType"];
-      granted: boolean;
-    };
-    if (
-      !["household_data", "child_profile_guardian", "location_lookup", "notifications"].includes(
-        body.consentType
-      )
-    ) {
-      return NextResponse.json({ error: "Invalid consent type." }, { status: 400 });
-    }
-    const record = await saveConsentRepo(user.id, householdId, body.consentType, Boolean(body.granted));
+    const parsed = await parseJsonBody(req, consentInputSchema);
+    if (parsed.response) return parsed.response;
+
+    const record = await saveConsentRepo(
+      user.id,
+      householdId,
+      parsed.data.consentType,
+      parsed.data.granted
+    );
     return NextResponse.json({ record });
   } catch (err) {
     return handleApiError(err);

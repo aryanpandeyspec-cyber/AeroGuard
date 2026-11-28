@@ -1,4 +1,4 @@
--- ==============================================================================
+GGgvGVvbh-- ==============================================================================
 -- AEROGUARD — Initial Normalized PostgreSQL Schema + Supabase RLS
 -- Covers all 21 core domain tables with strict household isolation.
 -- ==============================================================================
